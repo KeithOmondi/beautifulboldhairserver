@@ -36,7 +36,7 @@ async function main() {
   const ownerEmail = (process.env.SEED_OWNER_EMAIL ?? "owner@example.com").toLowerCase();
   const ownerPhone = normalizePhone(process.env.SEED_OWNER_PHONE ?? "0700000000");
   if (!ownerPhone) throw new Error("SEED_OWNER_PHONE is not a valid Kenyan number");
-  const businessName = process.env.SEED_BUSINESS_NAME ?? "Beautifully Bold Hair";
+  const businessName = process.env.SEED_BUSINESS_NAME ?? "Zuri Hair Studio";
 
   let branch = await prisma.branch.findFirst({ orderBy: { createdAt: "asc" } });
   if (!branch) {
