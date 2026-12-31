@@ -11,7 +11,7 @@ import { seedDemo } from "./demo-data";
  */
 const RESET_AT_MINUTES = 3 * 60; // 03:00 in Nairobi
 /** Raise this when the sample data changes, so the live demo refreshes on its next start. */
-const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 const LOCK_KEY = 727_001;
 
 type Marker = { lastResetAt: Date | null; dataVersion: number };

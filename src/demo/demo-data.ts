@@ -157,7 +157,15 @@ export async function seedDemo(tx: Prisma.TransactionClient, now = new Date()) {
         const fate = rnd();
         const status = !past ? "CONFIRMED" : offset < 0 && fate > 0.96 ? "CANCELLED" : offset < 0 && fate > 0.91 ? "NO_SHOW" : "COMPLETED";
         const online = rnd() < 0.62;
-        const bookedAt = new Date(Math.min(startAt.getTime() - (1 + Math.floor(rnd() * 5)) * 86_400_000, now.getTime() - 3_600_000));
+        let bookedAt = new Date(startAt.getTime() - (1 + Math.floor(rnd() * 5)) * 86_400_000);
+        const latest = now.getTime() - 3_600_000;
+        if (bookedAt.getTime() > latest) {
+          // An appointment further ahead was booked some time in the last week, at a normal waking hour.
+          const back = Math.floor(rnd() * 7);
+          const minute = 480 + Math.floor(rnd() * 720);
+          bookedAt = atMinutes(addDays(today, -back), minute);
+          if (bookedAt.getTime() > latest) bookedAt = atMinutes(addDays(today, -back - 1), minute);
+        }
         const discount = status === "COMPLETED" && rnd() < 0.05 ? 200 : 0;
         // A few recent clients still owe something, to try "Request payment" on.
         const owes = status === "COMPLETED" && offset < 0 && offset >= -6 && rnd() < 0.12;

@@ -68,6 +68,7 @@ export async function listPayments(branchId: string, dateString?: string, depart
       ...(dateString ? { createdAt: { gte: dayStart(dateString), lt: dayEnd(dateString) } } : {}),
     },
     include: {
+      shopOrder: { select: { orderNo: true, name: true } },
       booking: {
         select: {
           id: true,

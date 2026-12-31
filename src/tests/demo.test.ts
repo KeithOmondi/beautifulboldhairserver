@@ -67,11 +67,15 @@ describe.skipIf(!url)("public demo (integration)", () => {
     expect(await reset.resetDemoIfDue()).toBe(true);
     expect(await prisma.booking.count()).toBeGreaterThan(200);
     expect(await reset.resetDemoIfDue()).toBe(false);
+    // Deposits must not all carry the same time, which looks fake on the Money page.
+    const deposits = await prisma.payment.findMany({ where: { kind: "DEPOSIT" }, select: { createdAt: true } });
+    expect(new Set(deposits.map((p) => p.createdAt.getTime())).size).toBeGreaterThan(deposits.length * 0.8);
+    expect(deposits.every((p) => p.createdAt <= new Date())).toBe(true);
   }, 60_000);
 
   it("is due again after 03:00 in Nairobi", () => {
     const at = (iso: string) => new Date(iso);
-    const seededAt = { lastResetAt: at("2026-12-30T09:00:00+03:00"), dataVersion: 1 };
+    const seededAt = { lastResetAt: at("2026-12-30T09:00:00+03:00"), dataVersion: reset.DATA_VERSION };
     expect(reset.isDue(seededAt, at("2026-12-31T02:59:00+03:00"))).toBe(false);
     expect(reset.isDue(seededAt, at("2026-12-31T03:01:00+03:00"))).toBe(true);
   });
@@ -96,6 +100,12 @@ describe.skipIf(!url)("public demo (integration)", () => {
       const res = await call(m, p, {}, cookie);
       expect([p, res.statusCode, res.json().error]).toEqual([p, 403, "DEMO_DISABLED"]);
     }
+  });
+
+  it("names the customer and order on a shop payment", async () => {
+    const { cookie } = await signIn("OWNER");
+    const rows = (await call("GET", "/payments", undefined, cookie)).json() as Array<{ shopOrder: { orderNo: number; name: string } | null }>;
+    expect(rows.find((r) => r.shopOrder)?.shopOrder).toMatchObject({ orderNo: expect.any(Number), name: expect.any(String) });
   });
 
   it("lets a sample product be edited while keeping its picture", async () => {
