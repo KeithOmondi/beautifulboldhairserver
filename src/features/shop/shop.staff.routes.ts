@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { photoUrl } from "../../utils/photo-url";
 import { prisma } from "../../config/db";
 import type { Prisma } from "../../generated/prisma/client";
 import { authenticate } from "../../middleware/auth.middleware";
@@ -15,7 +16,7 @@ const productSchema = z.object({
   sku: z.string().trim().max(40).nullable().optional(),
   description: z.string().trim().max(1500).nullable().optional(),
   category: z.string().trim().max(40).nullable().optional(),
-  images: z.array(z.string().url().max(500).startsWith("https://res.cloudinary.com/", "Photos must be uploaded through the shop")).max(6).optional(),
+  images: z.array(photoUrl("Photos must be uploaded through the shop")).max(6).optional(),
   costPrice: z.number().int().min(0).max(10_000_000).optional(),
   salePrice: z.number().int().min(0).max(10_000_000),
   /** The normal price, shown crossed out. Must be above salePrice. */

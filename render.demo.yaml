@@ -1,0 +1,31 @@
+# Render blueprint for the PUBLIC DEMO only. See DEMO.md. The real salon's service does not use this file.
+services:
+  - type: web
+    runtime: node
+    name: kanga-lane-demo
+    plan: free
+    branch: main
+    # Builds the server, then the website in demo mode, so one service (and one link) serves both.
+    buildCommand: >-
+      npm install --include=dev && npm run build &&
+      rm -rf demo-client && git clone --depth 1 https://github.com/KeithOmondi/beautifulboldhair.git demo-client &&
+      cd demo-client && npm install --include=dev && VITE_DEMO=true npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_CLIENT
+        value: "true"
+      - key: CLIENT_DIST
+        value: demo-client/dist
+      - key: JWT_SECRET
+        generateValue: true
+      # The demo's own web address. Change it if Render gives you a different one.
+      - key: PUBLIC_BOOKING_BASE_URL
+        value: https://kanga-lane-demo.onrender.com
+      # A NEW, EMPTY database made for the demo. Never the real salon's.
+      - key: DATABASE_URL
+        sync: false

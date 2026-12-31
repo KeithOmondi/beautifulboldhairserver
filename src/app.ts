@@ -7,12 +7,13 @@ import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
-import { env } from "./config/env";
+import { demoMode, env } from "./config/env";
 import { prisma } from "./config/db";
 import { optimizedUrl } from "./integrations/cloudinary";
 import { errorHandler } from "./middleware/error-handler";
 import { healthRoutes } from "./routes/health.routes";
 import { registerFeatures } from "./features/auth";
+import { demoRoutes, protectDemo } from "./demo/demo.routes";
 
 export async function buildApp() {
   const app = Fastify({
@@ -54,7 +55,8 @@ export async function buildApp() {
 
   await app.register(rateLimit, {
     global: true,
-    max: 300,
+    // Pictures and scripts count too, and demo visitors often share one office or mobile address.
+    max: demoMode ? 2000 : 300,
     timeWindow: "1 minute",
     errorResponseBuilder: (_req, ctx) => ({
       statusCode: 429,
@@ -73,12 +75,16 @@ export async function buildApp() {
   app.setErrorHandler(errorHandler);
 
   await app.register(healthRoutes);
+  if (demoMode) {
+    protectDemo(app);
+    await app.register(demoRoutes, { prefix: "/api/v1/demo" });
+  }
   await registerFeatures(app);
 
   // Search engines: index the public pages only, never the staff workspace.
   const site = env.PUBLIC_BOOKING_BASE_URL.replace(/\/$/, "");
   app.get("/robots.txt", async (_req, reply) =>
-    reply.type("text/plain").send(`User-agent: *\nDisallow: /app\nDisallow: /login\nDisallow: /manage\nDisallow: /api\nSitemap: ${site}/sitemap.xml\n`),
+    reply.type("text/plain").send(demoMode ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nDisallow: /app\nDisallow: /login\nDisallow: /manage\nDisallow: /api\nSitemap: ${site}/sitemap.xml\n`),
   );
   app.get("/sitemap.xml", async (_req, reply) => {
     const urls = ["/", "/book", "/contact", "/privacy", "/terms"];
@@ -109,6 +115,11 @@ export async function buildApp() {
           desc = branch.tagline ?? `Book your appointment at ${branch.name} online. Instant confirmation.`;
           const photo = await prisma.galleryImage.findFirst({ where: { branchId: branch.id, isPublished: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] });
           if (photo) image = optimizedUrl(photo.url, 1200);
+        }
+        if (demoMode) {
+          title = "Salon booking and management: live demo";
+          desc = "Try the booking website, online shop and staff side of a sample salon. Nothing you do is real.";
+          image = `${site}/demo/preview.png`; // WhatsApp needs a full address and does not show SVG
         }
       } catch {
         /* the page still works with generic tags if the database is briefly unavailable */

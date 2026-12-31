@@ -3,7 +3,7 @@ import { currentPrice } from "../../utils/money";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../../config/db";
-import { env } from "../../config/env";
+import { demoMode, env } from "../../config/env";
 import { optimizedUrl } from "../../integrations/cloudinary";
 import { sendSms } from "../../integrations/sms";
 import { AppError } from "../../utils/errors";
@@ -200,7 +200,8 @@ async function sendReviewCode(req: FastifyRequest, reply: FastifyReply) {
   if (recent.length >= 3) throw new AppError(429, "Too many codes requested. Please try again in an hour.", "RATE_LIMITED");
   if (recent[0] && Date.now() - recent[0].createdAt.getTime() < 60_000) throw new AppError(429, "Please wait a minute before asking for another code.", "RATE_LIMITED");
 
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  // No texts are sent in the demo, so its code is fixed and shown on the review page.
+  const code = demoMode ? "123456" : String(randomInt(0, 1_000_000)).padStart(6, "0");
   await prisma.otpCode.create({
     data: { phone: b.client.phone, code: hashCode(code, b.id), expiresAt: new Date(Date.now() + CODE_TTL_MIN * 60_000) },
   });

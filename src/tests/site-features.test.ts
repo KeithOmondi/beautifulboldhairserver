@@ -153,6 +153,10 @@ describe.skipIf(!url)("site features (integration)", () => {
   });
 
   describe("collecting what clients still owe", () => {
+    // An hour ago, to the second: the callback ignores times more than 3 days from now.
+    const paidAt = new Date(Math.floor(Date.now() / 1000) * 1000 - 3_600_000);
+    // Daraja sends yyyymmddhhmmss in Nairobi time (UTC+3), as a number.
+    const darajaTime = Number(new Date(paidAt.getTime() + 3 * 3_600_000).toISOString().replace(/\D/g, "").slice(0, 14));
     const stk = (checkoutId: string, receipt: string, amount: number, code = 0) => ({
       Body: {
         stkCallback: {
@@ -160,7 +164,7 @@ describe.skipIf(!url)("site features (integration)", () => {
           CheckoutRequestID: checkoutId,
           ResultCode: code,
           ResultDesc: code === 0 ? "ok" : "Request cancelled by user",
-          ...(code === 0 ? { CallbackMetadata: { Item: [{ Name: "Amount", Value: amount }, { Name: "MpesaReceiptNumber", Value: receipt }, { Name: "TransactionDate", Value: 20261030101530 }] } } : {}),
+          ...(code === 0 ? { CallbackMetadata: { Item: [{ Name: "Amount", Value: amount }, { Name: "MpesaReceiptNumber", Value: receipt }, { Name: "TransactionDate", Value: darajaTime }] } } : {}),
         },
       },
     });
@@ -191,7 +195,7 @@ describe.skipIf(!url)("site features (integration)", () => {
       const payments = await prisma.payment.findMany({ where: { bookingId: b.id } });
       expect(payments).toHaveLength(1);
       expect(payments[0]).toMatchObject({ amount: 3000, method: "MPESA", kind: "BALANCE", mpesaReceipt: receipt });
-      expect(payments[0]!.paidAt.toISOString()).toBe("2026-10-30T07:15:30.000Z"); // 10:15:30 Nairobi
+      expect(payments[0]!.paidAt.toISOString()).toBe(paidAt.toISOString());
       expect((await prisma.booking.findUniqueOrThrow({ where: { id: b.id } })).paid).toBe(true);
       expect((await prisma.paymentRequest.findUniqueOrThrow({ where: { id: req.id } })).status).toBe("PAID");
     });

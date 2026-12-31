@@ -19,6 +19,9 @@ const schema = z.object({
   SERVE_CLIENT: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   CLIENT_DIST: z.string().default("../client/dist"),
 
+  // Public demo: sample data that resets nightly, simulated M-Pesa, no real SMS, email or uploads. Needs its own database.
+  DEMO_MODE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   SLOT_HOLD_MINUTES: z.coerce.number().int().positive().default(10),
   OTP_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(5),
@@ -75,10 +78,14 @@ if (env.NODE_ENV === "production") {
   }
 }
 
-export const mpesaEnabled = Boolean(
+/** In the demo every outside service is off, whatever keys are set, so a visitor can never cause a real charge or message. */
+export const demoMode = env.DEMO_MODE;
+
+// In the demo M-Pesa is simulated (see demo/simulated-mpesa.ts), so the payment screens work.
+export const mpesaEnabled = demoMode || Boolean(
   env.MPESA_CONSUMER_KEY && env.MPESA_CONSUMER_SECRET && env.MPESA_SHORTCODE && env.MPESA_PASSKEY && env.MPESA_CALLBACK_URL,
 );
-export const cloudinaryEnabled = Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET);
-export const emailEnabled = Boolean(env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL);
-export const talksasaEnabled = Boolean(env.TALKSASA_API_TOKEN && env.TALKSASA_SENDER_ID);
-export const smsEnabled = talksasaEnabled || Boolean(env.SMS_PROVIDER_API_KEY && env.SMS_USERNAME);
+export const cloudinaryEnabled = !demoMode && Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET);
+export const emailEnabled = !demoMode && Boolean(env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL);
+export const talksasaEnabled = !demoMode && Boolean(env.TALKSASA_API_TOKEN && env.TALKSASA_SENDER_ID);
+export const smsEnabled = !demoMode && (talksasaEnabled || Boolean(env.SMS_PROVIDER_API_KEY && env.SMS_USERNAME));

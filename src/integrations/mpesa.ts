@@ -1,4 +1,5 @@
-import { env, mpesaEnabled } from "../config/env";
+import { demoMode, env, mpesaEnabled } from "../config/env";
+import { simulateStkPush } from "../demo/simulated-mpesa";
 import { normalizePhone } from "../utils/phone";
 
 /**
@@ -56,6 +57,7 @@ export async function initiateStkPush(params: {
   const normalized = normalizePhone(params.phone);
   if (!normalized) return { success: false, error: "Invalid phone number for M-Pesa" };
   const phone = normalized.replace("+", "");
+  if (demoMode) return simulateStkPush(phone, Math.round(params.amount));
 
   try {
     const ts = timestamp();
@@ -90,6 +92,7 @@ export async function initiateStkPush(params: {
 export const isFinalStkFailure = (code: number) => Number.isFinite(code) && code !== 0 && code !== 4999;
 
 export async function queryStkStatus(checkoutRequestId: string) {
+  if (demoMode) return { success: false as const, error: "No result yet" };
   try {
     const ts = timestamp();
     const res = await post<{ ResultCode?: string; ResultDesc?: string }>("/mpesa/stkpushquery/v1/query", {

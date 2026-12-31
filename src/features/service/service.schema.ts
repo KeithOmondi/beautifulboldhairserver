@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { photoUrl } from "../../utils/photo-url";
 
 export const createServiceSchema = z.object({
   name: z.string().min(2, "Service name must be at least 2 characters").trim(),
@@ -10,7 +11,7 @@ export const createServiceSchema = z.object({
   description: z.string().trim().max(300).optional(),
   salePrice: z.number().int().nonnegative().nullable().optional(),
   category: z.string().trim().max(40).nullable().optional(),
-  imageUrl: z.string().url().max(500).startsWith("https://res.cloudinary.com/").nullable().optional(),
+  imageUrl: photoUrl().nullable().optional(),
 });
 
 export const updateServiceSchema = z.object({
@@ -23,7 +24,7 @@ export const updateServiceSchema = z.object({
   description: z.string().trim().max(300).nullable().optional(),
   salePrice: z.number().int().nonnegative().nullable().optional(),
   category: z.string().trim().max(40).nullable().optional(),
-  imageUrl: z.string().url().max(500).startsWith("https://res.cloudinary.com/").nullable().optional(),
+  imageUrl: photoUrl().nullable().optional(),
 });
 
 export const createCommissionOverrideSchema = z.object({

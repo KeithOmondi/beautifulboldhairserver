@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { photoUrl } from "../../utils/photo-url";
 import { prisma } from "../../config/db";
 import { cloudinaryEnabled } from "../../config/env";
 import { createUploadSignature, destroyAsset, isOwnAsset } from "../../integrations/cloudinary";
@@ -13,7 +14,7 @@ const idOf = (req: FastifyRequest) => (req.params as { id: string }).id;
 
 /* ─── Home page banners ───────────────────────────────────────────────── */
 
-const photo = z.string().url().max(500).startsWith("https://res.cloudinary.com/", "Upload the picture through the banner form");
+const photo = photoUrl("Upload the picture through the banner form");
 const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional();
 
